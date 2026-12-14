@@ -32,6 +32,7 @@
     zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
     crosshair: '<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>',
     wand: '<path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/>',
+    down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
     replay: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
   };
   function ic(n, sw) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.75) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + "</svg>"; }
@@ -169,6 +170,7 @@
 
   /* ---------- Esqueleto ---------- */
   root.innerHTML =
+    '<div class="pp-hint"><span>Escolha o módulo que quer ver funcionando' + ic("down", 1.75) + "</span></div>" +
     '<div class="pp" role="img" aria-label="Demonstração do Buddy Editor dentro do Adobe Premiere Pro no Windows">' +
       '<div class="pp-title"><span class="pp-app"></span><span class="pp-path" data-path></span>' +
         '<span class="pp-winctl"><span>' + ic("minus", 1.5) + '</span><span>' + ic("square", 1.5) + '</span><span class="close">' + ic("x", 1.5) + "</span></span></div>" +
@@ -193,7 +195,7 @@
           "</div></div></div>" +
       "</div>" +
     "</div>" +
-    '<div class="pp-caption"><span>Clique nas abas do painel para ver cada módulo, ou use os botões do Buddy.</span><button type="button" data-replay>' + ic("replay", 2) + " Repetir demonstração</button></div>";
+    '<div class="pp-caption"><button type="button" data-replay>' + ic("replay", 2) + " Repetir demonstração</button></div>";
 
   var $ = function (s) { return root.querySelector(s); };
   var tabsEl = $("[data-tabs]"), mainEl = $("[data-main]"), tracksEl = $("[data-tracks]"), zoomWrap = $("[data-zoomwrap]");
