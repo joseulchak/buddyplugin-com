@@ -5,20 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Buddy Editor · Seu parceiro de edição no Premiere Pro</title>
   <meta name="description" content="Extensão para Premiere Pro que troca de câmera sozinha em podcasts, corta silêncios e organiza sua timeline. Roda 100% no seu PC.">
-  <meta name="theme-color" content="#070b16">
+  <meta name="theme-color" content="#141415">
   <meta property="og:title" content="Buddy Editor · Seu parceiro de edição no Premiere Pro">
   <meta property="og:description" content="Extensão para Premiere Pro que troca de câmera sozinha em podcasts, corta silêncios e organiza sua timeline. Roda 100% no seu PC.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="buddy_editor_camadas_editavel.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/premiere.css">
 </head>
 <body>
-  <div class="bg-deco" aria-hidden="true"></div>
-
+  
   <header class="nav">
     <div class="wrap nav-inner">
       <a class="brand" href="index.html" aria-label="Buddy Editor, início">
@@ -37,23 +36,19 @@
   </header>
 
   <main>
-    <!-- HERO: Buddy interativo no topo, centralizado -->
+    <!-- HERO: texto à esquerda, Buddy à direita, demo logo abaixo -->
     <section class="hero">
-      <div class="wrap">
-        <div data-buddy data-hint data-greeting="Oi! Eu sou o Buddy 👋"></div>
-
-        <span class="eyebrow" style="margin-top:22px">Extensão para Adobe Premiere Pro no Windows</span>
-        <h1>Você cria. <span class="hl">O Buddy edita</span> o trabalho chato.</h1>
-        <p class="lead">Um parceiro dentro do Premiere que tira os silêncios, troca a câmera de quem está falando, alterna ângulos nas pausas da fala e coloca zooms no ritmo certo. Tudo no seu PC.</p>
-        <div class="hero-ctas">
-          <a class="btn btn-primary" href="#demo">Ver o Buddy no Premiere <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-          <a class="btn btn-ghost" href="funcionalidades.html">Conhecer os módulos</a>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">Extensão para Premiere Pro 2022+ · Windows 10/11</span>
+          <h1>Você cria. O Buddy edita o trabalho chato</h1>
+          <p class="lead">Um parceiro dentro do Premiere que tira os silêncios, troca a câmera de quem está falando, alterna ângulos nas pausas da fala e coloca zooms no ritmo certo. Tudo no seu PC.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#demo">Ver o Buddy no Premiere <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+            <a class="btn btn-ghost" href="funcionalidades.html">Conhecer os módulos</a>
+          </div>
         </div>
-        <div class="hero-meta">
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Feito para Windows 10/11</span>
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Premiere Pro 2022 ou mais novo</span>
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Backup automático antes de cada edição</span>
-        </div>
+        <div class="hero-buddy"><div data-buddy data-hint data-greeting="Oi, eu sou o Buddy"></div></div>
       </div>
     </section>
 
@@ -69,7 +64,7 @@
       <div class="wrap">
         <div class="section-head center reveal">
           <span class="eyebrow">Uma extensão, quatro ajudantes</span>
-          <h2>Um Buddy para cada parte <span class="hl-orange">repetitiva</span> da edição</h2>
+          <h2>Um Buddy para cada parte repetitiva da edição</h2>
           <p class="lead">Tudo num único painel do Premiere, em abas. Cada módulo resolve uma tarefa chata do começo ao fim.</p>
         </div>
 
@@ -139,7 +134,7 @@
       <div class="wrap">
         <div class="section-head center reveal">
           <span class="eyebrow">O jeito Buddy de trabalhar</span>
-          <h2>Ele mexe na sua timeline com <span class="hl">cuidado de amigo</span></h2>
+          <h2>Ele mexe na sua timeline com cuidado de amigo</h2>
         </div>
         <div class="promises">
           <div class="card promise reveal"><div class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Backup antes de tudo</h3><p>Antes de qualquer corte, o Buddy duplica sua sequência e diz o nome da cópia. Não gostou? A original está lá.</p></div>
@@ -247,7 +242,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© <span data-year>2026</span> Buddy Editor. Feito com 🧡 para editores.</span>
+        <span>© <span data-year>2026</span> Buddy Editor. Feito para quem edita no Premiere</span>
         <span>Adobe e Premiere Pro são marcas da Adobe Inc. O Buddy Editor não é afiliado à Adobe.</span>
       </div>
     </div>
