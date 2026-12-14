@@ -35,7 +35,7 @@
   <button class="docs-menu" type="button" aria-controls="docs-side" aria-expanded="false">Menu do manual</button>
   <div class="docs-layout">
     <aside class="docs-side" id="docs-side" aria-label="Menu do manual">
-      <a class="side-home" href="index.html">Manual do Buddy Editor<small>Versão 4.0.1</small></a>
+      <a class="side-home" href="index.html">Manual do Buddy Editor<small>Versão 4.0.6</small></a>
       <div class="search" data-search>
         <input type="search" placeholder="Buscar no manual" aria-label="Buscar no manual" autocomplete="off" data-search-input>
         <kbd>/</kbd>
@@ -72,15 +72,15 @@
 </thead>
 <tbody>
 <tr>
-<td>Menor silêncio a remover<span class="d">Padrão: 300 ms</span></td>
+<td>Menor silêncio a remover<span class="d">Padrão: 500 ms</span></td>
 <td>Pausas menores que isso ficam no vídeo.</td>
 </tr>
 <tr>
-<td>Respiro depois da fala<span class="d">Padrão: 100 ms</span></td>
+<td>Respiro depois da fala<span class="d">Padrão: 200 ms</span></td>
 <td>Espaço que fica no fim da frase, antes do corte.</td>
 </tr>
 <tr>
-<td>Respiro antes da fala<span class="d">Padrão: 100 ms</span></td>
+<td>Respiro antes da fala<span class="d">Padrão: 50 ms</span></td>
 <td>Espaço que fica antes da próxima frase começar, depois do corte.</td>
 </tr>
 <tr>
@@ -94,6 +94,10 @@
 <tr>
 <td>Fade de áudio em cada corte<span class="d">Padrão: desligado · 66 ms</span></td>
 <td>Fade curto só no áudio para não dar estalo. O vídeo continua em corte seco. O valor é arredondado para frames inteiros.</td>
+</tr>
+<tr>
+<td>J-cut / L-cut<span class="d">Padrão: desligado · 300 ms</span></td>
+<td>Afasta o corte do vídeo do corte do áudio em cada junção. <strong>J-cut (voz antes)</strong>: a próxima frase começa enquanto a imagem anterior ainda está na tela. <strong>L-cut (voz continua)</strong>: a próxima imagem aparece enquanto o fim da frase ainda está sendo ouvido. <strong>Alternar J e L</strong>: um de cada, para o ritmo não ficar repetitivo.<br><span class="ui">Distância entre áudio e vídeo</span> é arredondada para frames inteiros e nunca passa do silêncio removido naquele corte, porque a imagem extra vem dele. Só com Cortar e ripple delete.</td>
 </tr>
 </tbody>
 </table></div>
@@ -110,6 +114,10 @@
 <div class="box tip">
 <p class="box-title">Clipes vinculados</p>
 <p>Se o Premiere não cortar clipes com áudio e vídeo vinculados, o Buddy desvincula sozinho, tenta de novo e avisa na mensagem de resultado.</p>
+</div>
+<div class="box info">
+<p class="box-title">J-cut e L-cut</p>
+<p>O áudio fica exatamente como nas regras de respiro; só o corte do vídeo muda de lugar, e áudio e vídeo continuam sincronizados. Se o Premiere mexer no áudio junto ao ajustar o vídeo, o Buddy desvincula áudio e vídeo e avisa. Uma junção que não puder ser ajustada fica com corte reto e entra na contagem da mensagem de resultado.</p>
 </div>
 
       </article>

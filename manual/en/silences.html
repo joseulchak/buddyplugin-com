@@ -35,7 +35,7 @@
   <button class="docs-menu" type="button" aria-controls="docs-side" aria-expanded="false">Manual menu</button>
   <div class="docs-layout">
     <aside class="docs-side" id="docs-side" aria-label="Manual menu">
-      <a class="side-home" href="index.html">Buddy Editor Manual<small>Version 4.0.1</small></a>
+      <a class="side-home" href="index.html">Buddy Editor Manual<small>Version 4.0.6</small></a>
       <div class="search" data-search>
         <input type="search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" data-search-input>
         <kbd>/</kbd>
@@ -72,15 +72,15 @@
 </thead>
 <tbody>
 <tr>
-<td>Shortest silence to remove<span class="d">Default: 300 ms</span></td>
+<td>Shortest silence to remove<span class="d">Default: 500 ms</span></td>
 <td>Shorter pauses stay in the video.</td>
 </tr>
 <tr>
-<td>Keep after the speech<span class="d">Default: 100 ms</span></td>
+<td>Keep after the speech<span class="d">Default: 200 ms</span></td>
 <td>Room left at the end of a sentence, before the cut.</td>
 </tr>
 <tr>
-<td>Keep before the speech<span class="d">Default: 100 ms</span></td>
+<td>Keep before the speech<span class="d">Default: 50 ms</span></td>
 <td>Room left before the next sentence starts, after the cut.</td>
 </tr>
 <tr>
@@ -94,6 +94,10 @@
 <tr>
 <td>Audio fade at each cut<span class="d">Default: off · 66 ms</span></td>
 <td>A short audio-only fade so cuts do not pop. The video stays a hard cut. The value is rounded to whole frames.</td>
+</tr>
+<tr>
+<td>J-cut / L-cut<span class="d">Default: off · 300 ms</span></td>
+<td>Moves the video cut away from the audio cut at every join. <strong>J-cut (voice first)</strong>: the next sentence starts while the previous picture is still on screen. <strong>L-cut (voice carries over)</strong>: the next picture appears while the end of the sentence is still heard. <strong>Alternate J and L</strong>: one of each, so the rhythm does not repeat.<br><span class="ui">Offset between audio and video</span> is rounded to whole frames and is never longer than the silence removed at that cut, because the extra picture comes from it. Only with Cut and ripple delete.</td>
 </tr>
 </tbody>
 </table></div>
@@ -110,6 +114,10 @@
 <div class="box tip">
 <p class="box-title">Linked clips</p>
 <p>If Premiere does not cut clips with linked audio and video, Buddy unlinks them by itself, tries again and says so in the result message.</p>
+</div>
+<div class="box info">
+<p class="box-title">J-cut and L-cut</p>
+<p>The audio stays exactly as the breathing room rules set it; only the video cut moves, and audio and video stay in sync. If Premiere also moves the audio when Buddy adjusts the picture, Buddy unlinks audio and video and says so. A join that cannot be adjusted keeps a straight cut and is counted in the result message.</p>
 </div>
 
       </article>

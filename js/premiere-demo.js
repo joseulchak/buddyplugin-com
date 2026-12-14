@@ -28,6 +28,10 @@
     lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     minus: '<path d="M2 12h20"/>', square: '<rect x="3" y="3" width="18" height="18"/>', x: '<path d="M3 3l18 18M21 3 3 21"/>',
     play: '<polygon points="6 3 20 12 6 21 6 3"/>', back: '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/>', fwd: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
+    shuffle: '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
+    zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+    crosshair: '<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>',
+    wand: '<path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/>',
     replay: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
   };
   function ic(n, sw) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.75) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + "</svg>"; }
@@ -35,17 +39,21 @@
   /* ---------- Módulos (mesma ordem e textos do painel) ---------- */
   var MODS = [ // abas visíveis no painel 4.0.1 (Palavrões e Legendas ocultas)
     { id: "podcast", icon: "mic", tab: "Podcast", name: "Buddy Podcast" },
-    { id: "silences", icon: "wave", tab: "Silêncios", name: "Buddy Silences", tag: "Remove os silêncios", desc: "Encontra as pausas silenciosas de uma trilha de áudio e corta essas pausas de todas as trilhas destrancadas, deixando um respiro antes e depois da fala." },
-    { id: "zoom", icon: "zoom", tab: "Zoom", name: "Buddy Zoom", tag: "Zooms automáticos", desc: "Zooms automáticos nos cortes, na fala e na ênfase da voz, com o seu ponto de ancoragem, intervalo de zoom e estilo." },
+    { id: "silences", icon: "wave", tab: "Silêncios", name: "Buddy Silences" },
+    { id: "zoom", icon: "zoom", tab: "Zoom", name: "Buddy Zoom" },
     { id: "angles", icon: "switchcam", tab: "Ângulos", name: "Buddy Angles" }
   ];
   var PALETTE = ["#3b82f6", "#a855f7", "#10b981"];
+  var KEPT = "#3b82f6", REMOVED = "#ffe600";
+  var STYLE_COLORS = { jump: "#3b82f6", smooth: "#a855f7", snap: "#10b981" };
+  var STYLE_NAMES = { jump: "Jump cut", smooth: "Suave", snap: "Snap-in" };
+  var PACE_NAMES = ["Calmo", "Leve", "Médio", "Rápido", "Intenso"];
 
-  /* ---------- Cenários ---------- */
   function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
+  /* ---------- Cenários (um por módulo) ---------- */
   var PODCAST = {
-    seq: "Podcast_Ep12", dur: 1294, fps: "29.97",
+    seq: "Podcast_Ep12", dur: 1294,
     video: [ // de cima para baixo (V3, V2, V1)
       { tr: 3, name: "Ana", clip: "CAM1_Ana.mp4", cam: 0, scene: "ana" },
       { tr: 2, name: "Beto", clip: "CAM2_Beto.mp4", cam: 1, scene: "beto" },
@@ -54,8 +62,9 @@
     audio: [{ tr: 1, name: "Mic Ana", clip: "Mic_Ana.wav", who: 0 }, { tr: 2, name: "Mic Beto", clip: "Mic_Beto.wav", who: 1 }],
     plan: [[0, 0.06, 2], [0.06, 0.24, 0], [0.24, 0.37, 1], [0.37, 0.55, 0], [0.55, 0.61, 2], [0.61, 0.8, 1], [0.8, 1, 0]]
   };
+
   var ANGLES = {
-    seq: "Aula_07", dur: 92, fps: "29.97",
+    seq: "Aula_07", dur: 92,
     video: [
       { tr: 3, name: "Lateral", clip: "Lateral.mp4", cam: 2, scene: "side" },
       { tr: 2, name: "Fechada", clip: "Fechada.mp4", cam: 1, scene: "close" },
@@ -66,12 +75,49 @@
       var r = rng(11), out = [], t = 1.2;
       while (t < 91) { t += 0.7 + r() * 1.6; var sent = r() < 0.32, len = sent ? 0.45 + r() * 0.5 : 0.13 + r() * 0.2; if (t + len > 91.5) break; out.push({ s: t, e: t + len, cut: t + len / 2, kind: sent ? "sentence" : "micro" }); t += len; }
       return out;
-    })(),
-    seed: 4
+    })()
+  };
+
+  // Silences: fala com pausas; o Buddy remove [início + respiro, fim − respiro]
+  var SILENCES = (function () {
+    var r = rng(23), D = 214, t = 0.6, sil = [], shortSounds = 0, KEEP = 0.1, MIN = 0.3;
+    while (t < D - 4) {
+      t += 4.5 + r() * 7;
+      var len = 0.45 + r() * 1.9;
+      if (t + len > D - 1) break;
+      if (r() < 0.22) shortSounds++;
+      sil.push({ s: t, e: t + len });
+      t += len;
+    }
+    var removed = sil.filter(function (x) { return x.e - x.s >= MIN; }).map(function (x) { return { s: x.s + KEEP, e: x.e - KEEP }; });
+    var removedSec = removed.reduce(function (a, x) { return a + x.e - x.s; }, 0);
+    var kept = [], cur = 0;
+    removed.forEach(function (x) { kept.push({ s: cur, e: x.s }); cur = x.e; });
+    kept.push({ s: cur, e: D });
+    var acc = 0; kept.forEach(function (k) { k.ns = acc; acc += k.e - k.s; });
+    return {
+      seq: "Vlog_03", dur: D, silences: sil, removed: removed, kept: kept, removedSec: removedSec, finalDur: D - removedSec, shortSounds: shortSounds,
+      video: [{ tr: 1, name: "Câmera", clip: "Camera.mp4", cam: 0, scene: "talk" }],
+      audio: [{ tr: 1, name: "Voz", clip: "Voz_lapela.wav", who: 0 }]
+    };
+  })();
+
+  // Zoom: cortes da timeline, falas recomeçando depois de pausa e picos de ênfase
+  var ZOOM = {
+    seq: "Review_05", dur: 96,
+    cuts: [21, 44, 70],
+    speech: [9, 27.5, 33, 51, 57.5, 79, 88],
+    emphasis: [37.5, 63.5],
+    titles: [[5, 13], [58, 66]],
+    video: [
+      { tr: 2, name: "Títulos", clip: "Lower_third.mogrt", cam: -1, overlay: true },
+      { tr: 1, name: "Câmera", clip: "Camera.mp4", cam: 0, scene: "medium" }
+    ],
+    audio: [{ tr: 1, name: "Voz", clip: "Voz.wav", who: 0 }]
   };
 
   function planAngles(seed) {
-    var r = rng(seed * 7919 + 3), D = ANGLES.dur, min = 3, max = 10, cur = 0, prev = -1, shots = [], over = 0;
+    var r = rng(seed * 7919 + 3), D = ANGLES.dur, min = 3, max = 10, cur = 0, prev = -1, shots = [];
     function pick() { var c; do { c = Math.floor(r() * 3); } while (c === prev); prev = c; return c; }
     while (D - cur >= min) {
       var target = cur + min + r() * (max - min);
@@ -79,20 +125,47 @@
       var sent = cands.filter(function (p) { return p.kind === "sentence"; });
       var pool = sent.length ? sent : cands, best = null;
       pool.forEach(function (p) { if (!best || Math.abs(p.cut - target) < Math.abs(best.cut - target)) best = p; });
-      if (!best) { best = ANGLES.pauses.filter(function (p) { return p.cut > cur + max; })[0]; if (best) over++; }
+      if (!best) best = ANGLES.pauses.filter(function (p) { return p.cut > cur + max; })[0];
       if (!best || D - best.cut < min) break;
       shots.push([cur / D, best.cut / D, pick()]);
       cur = best.cut;
     }
     shots.push([cur / D, 1, pick()]);
-    return { shots: shots, over: over };
+    return shots;
+  }
+
+  function planZoom(o) {
+    var r = rng(o.seed * 4271 + 17), p = o.pace - 1;
+    var minGap = [8, 6, 4.5, 3.4, 2.4][p], len = [5.2, 4.2, 3.3, 2.6, 1.9][p], spread = [0.45, 0.6, 0.75, 0.88, 1][p];
+    var trig = ZOOM.cuts.map(function (t) { return { t: t, k: "cut" }; }).concat({ t: 0.4, k: "cut" });
+    if (o.speech) trig = trig.concat(ZOOM.speech.map(function (t) { return { t: t, k: "speech" }; }));
+    if (o.emphasis) trig = trig.concat(ZOOM.emphasis.map(function (t) { return { t: t, k: "emphasis" }; }));
+    trig.sort(function (a, b) { return a.t - b.t; });
+    var ev = [], last = -99;
+    trig.forEach(function (g) {
+      if (g.k !== "emphasis" && g.t - last < minGap) return;
+      if (g.k === "emphasis") ev = ev.filter(function (e) { return e.s < g.t - 0.5 || e.s > g.t + len; });
+      var style = g.k === "cut" ? "jump" : g.k === "emphasis" ? "snap" : (r() < 0.5 ? "smooth" : "snap");
+      var scale = g.k === "emphasis" ? 130 : Math.round(110 + r() * 20 * spread);
+      ev.push({ s: g.t, e: Math.min(ZOOM.dur, g.t + len * (0.8 + r() * 0.4)), style: style, scale: scale, k: g.k });
+      last = g.t;
+    });
+    ev.sort(function (a, b) { return a.s - b.s; });
+    for (var i = 0; i < ev.length - 1; i++) ev[i].e = Math.min(ev[i].e, ev[i + 1].s - 0.2);
+    return ev;
   }
 
   /* ---------- Estado ---------- */
-  var S = { mod: "podcast", phase: "idle", progress: 0, seed: ANGLES.seed, anglesPlan: planAngles(ANGLES.seed), auto: true };
-  function scen() { return S.mod === "angles" ? ANGLES : PODCAST; }
-  function currentPlan() { return S.mod === "angles" ? S.anglesPlan.shots : PODCAST.plan; }
+  var S = {
+    mod: "podcast", phase: "idle", progress: 0, auto: true,
+    anglesSeed: 4, anglesPlan: planAngles(4),
+    zoom: { pace: 3, speech: true, emphasis: false, seed: 2 }
+  };
+  S.zoomPlan = planZoom(S.zoom);
+  var SCEN = { podcast: PODCAST, silences: SILENCES, zoom: ZOOM, angles: ANGLES };
+  function scen() { return SCEN[S.mod]; }
   function applied() { return S.phase === "applied"; }
+  function hasPreview() { return S.phase === "analyzed" || S.phase === "applying" || S.phase === "applied"; }
 
   /* ---------- Esqueleto ---------- */
   root.innerHTML =
@@ -103,7 +176,7 @@
       '<div class="pp-body">' +
         '<div class="pp-left">' +
           '<div class="pp-panel pp-monitor"><div class="pp-tabs"><span class="pp-tab">Origem: (sem clipes)</span><span class="pp-tab on" data-progtab></span></div>' +
-            '<div class="pp-screen-wrap"><div class="pp-screen" data-screen></div></div>' +
+            '<div class="pp-screen-wrap"><div class="pp-screen" data-screen><div class="pp-zoomwrap" data-zoomwrap></div><div class="pp-lower3" data-lower3><b>Marina Costa</b><span>Review · Câmera X200</span></div><div class="pp-end" data-end>Fim da sequência</div><span class="cam-tag" data-camtag></span></div></div>' +
             '<div class="pp-mon-bar"><span class="tc" data-tc></span><span class="fit"><span>Ajustar</span><span>1/2</span></span><span class="tc-end" data-tcend></span></div>' +
             '<div class="pp-transport">' + ic("back") + ic("play") + ic("fwd") + "</div></div>" +
           '<div class="pp-panel pp-tl"><div class="pp-tabs"><span class="pp-tab on" data-seqtab></span></div>' +
@@ -120,10 +193,11 @@
           "</div></div></div>" +
       "</div>" +
     "</div>" +
-    '<div class="pp-caption"><span>Clique nas abas Podcast e Ângulos do painel, ou nos botões do Buddy.</span><button type="button" data-replay>' + ic("replay", 2) + " Repetir demonstração</button></div>";
+    '<div class="pp-caption"><span>Clique nas abas do painel para ver cada módulo, ou use os botões do Buddy.</span><button type="button" data-replay>' + ic("replay", 2) + " Repetir demonstração</button></div>";
 
   var $ = function (s) { return root.querySelector(s); };
-  var tabsEl = $("[data-tabs]"), mainEl = $("[data-main]"), tracksEl = $("[data-tracks]"), screenEl = $("[data-screen]");
+  var tabsEl = $("[data-tabs]"), mainEl = $("[data-main]"), tracksEl = $("[data-tracks]"), zoomWrap = $("[data-zoomwrap]");
+  var lower3 = $("[data-lower3]"), endEl = $("[data-end]"), camTag = $("[data-camtag]");
 
   tabsEl.innerHTML = MODS.map(function (m) {
     return '<div class="bd-tab" data-mod="' + m.id + '" title="' + m.name + '">' + ic(m.icon) + "<span>" + m.tab + "</span></div>";
@@ -135,23 +209,32 @@
     return p(h) + ";" + p(m) + ";" + p(s) + ";" + p(f);
   }
   function mmss(sec) { sec = Math.round(sec); var m = Math.floor(sec / 60), s = sec % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  function clock(sec) { var m = Math.floor(sec / 60), rest = sec - m * 60; return m + ":" + (rest < 10 ? "0" : "") + rest.toFixed(1).replace(".", ","); }
+  function pct(x, d) { return (x / d * 100).toFixed(3) + "%"; }
 
   /* ---------- Linha do tempo ---------- */
-  function waveHTML(who, isAngles) {
-    var bars = 90, h = "", r = rng(who * 31 + (isAngles ? 5 : 1));
-    for (var i = 0; i < bars; i++) {
-      var t = (i + 0.5) / bars, loud;
-      if (isAngles) {
-        var sec = t * ANGLES.dur, inPause = ANGLES.pauses.some(function (p) { return sec >= p.s - 0.15 && sec <= p.e + 0.15; });
-        loud = inPause ? 0.06 : 0.35 + r() * 0.6;
-      } else {
-        var seg = PODCAST.plan.filter(function (p) { return t >= p[0] && t < p[1]; })[0];
-        var speaking = seg && (seg[2] === who || seg[2] === 2) && !(seg[2] === 2 && seg[0] === 0);
-        loud = speaking ? 0.35 + r() * 0.6 : 0.05 + r() * 0.12;
-      }
-      h += '<i style="height:' + Math.round(loud * 100) + '%"></i>';
+  function loudAt(mod, who, sec, r) {
+    if (mod === "angles") return ANGLES.pauses.some(function (p) { return sec >= p.s - 0.15 && sec <= p.e + 0.15; }) ? 0.06 : 0.35 + r() * 0.6;
+    if (mod === "silences") return SILENCES.silences.some(function (p) { return sec >= p.s && sec <= p.e; }) ? 0.04 + r() * 0.05 : 0.35 + r() * 0.6;
+    if (mod === "zoom") {
+      if (ZOOM.emphasis.some(function (t) { return Math.abs(sec - t) < 1.2; })) return 0.9 + r() * 0.1;
+      return ZOOM.speech.some(function (t) { return sec > t - 1.6 && sec < t - 0.2; }) ? 0.05 : 0.3 + r() * 0.45;
     }
+    var t = sec / PODCAST.dur, seg = PODCAST.plan.filter(function (p) { return t >= p[0] && t < p[1]; })[0];
+    var speaking = seg && (seg[2] === who || seg[2] === 2) && !(seg[2] === 2 && seg[0] === 0);
+    return speaking ? 0.35 + r() * 0.6 : 0.05 + r() * 0.12;
+  }
+  function waveHTML(who, from, to, bars) {
+    var h = "", r = rng(who * 31 + Math.round(from * 7) + 1);
+    for (var i = 0; i < bars; i++) h += '<i style="height:' + Math.round(loudAt(S.mod, who, from + (i + 0.5) / bars * (to - from), r) * 100) + '%"></i>';
     return h;
+  }
+  function clipHTML(cls, leftSec, wSec, D, name, extra) {
+    return '<div class="clip' + (cls ? " " + cls : "") + '" style="left:' + pct(leftSec, D) + ";width:" + pct(wSec, D) + '"><div class="ch">' + name + "</div>" + (extra || "") + "</div>";
+  }
+  function trackHead(kind, tr, name, targeted) {
+    return '<div class="pp-th"><span class="lk">' + ic("lock") + '</span><span class="tgt' + (targeted ? " on" : "") + '">' + kind + tr + '</span><span class="nm">' + name + "</span>" +
+      (kind === "V" ? '<span class="eye">' + ic("eye") + "</span>" : '<span class="ms"><em>M</em><em>S</em></span>') + "</div>";
   }
   function renderRuler() {
     var sc = scen(), el = $("[data-ruler]"), h = "", steps = 4;
@@ -159,110 +242,198 @@
     for (var j = 0; j < steps; j++) h += '<span style="left:' + (j / steps * 100) + '%">' + tc(sc.dur * j / steps, 0) + "</span>";
     el.innerHTML = h;
   }
-  function renderTracks() {
-    var sc = scen(), isAngles = S.mod === "angles", plan = currentPlan(), html = "";
+  function lanesPodcastAngles() {
+    var sc = scen(), D = sc.dur, plan = S.mod === "angles" ? S.anglesPlan : PODCAST.plan, html = "";
     sc.video.forEach(function (v, idx) {
       var lane = "";
-      if (!applied()) {
-        lane = '<div class="clip" style="left:0;width:100%"><div class="ch">' + v.clip + "</div></div>";
-      } else {
-        plan.forEach(function (p) {
-          var on = p[2] === v.cam;
-          lane += '<div class="clip' + (on ? "" : " off") + '" style="left:' + (p[0] * 100) + "%;width:" + ((p[1] - p[0]) * 100) + '%"><div class="ch">' + v.clip + "</div></div>";
-        });
-      }
-      html += '<div class="pp-row"><div class="pp-th"><span class="lk">' + ic("lock") + '</span><span class="tgt' + (idx === sc.video.length - 1 ? " on" : "") + '">V' + v.tr + '</span><span class="nm">' + v.name + '</span><span class="eye">' + ic("eye") + '</span></div><div class="pp-lane">' + lane + "</div></div>";
+      if (!applied()) lane = clipHTML("", 0, D, D, v.clip);
+      else plan.forEach(function (p) { lane += clipHTML(p[2] === v.cam ? "" : "off", p[0] * D, (p[1] - p[0]) * D, D, v.clip); });
+      html += '<div class="pp-row">' + trackHead("V", v.tr, v.name, idx === sc.video.length - 1) + '<div class="pp-lane">' + lane + "</div></div>";
     });
     sc.audio.forEach(function (a, i) {
-      html += '<div class="pp-row audio' + (i === 0 ? " sep" : "") + '"><div class="pp-th"><span class="lk">' + ic("lock") + '</span><span class="tgt' + (i === 0 ? " on" : "") + '">A' + a.tr + '</span><span class="nm">' + a.name + '</span><span class="ms"><em>M</em><em>S</em></span></div>' +
-        '<div class="pp-lane"><div class="clip audio" style="left:0;width:100%"><div class="ch">' + a.clip + '</div><div class="wv">' + waveHTML(a.who, isAngles) + "</div></div></div></div>";
+      html += '<div class="pp-row audio' + (i === 0 ? " sep" : "") + '">' + trackHead("A", a.tr, a.name, i === 0) +
+        '<div class="pp-lane">' + clipHTML("audio", 0, D, D, a.clip, '<div class="wv">' + waveHTML(a.who, 0, D, 90) + "</div>") + "</div></div>";
     });
-    html += '<div class="pp-playhead" data-ph></div>';
-    tracksEl.innerHTML = html;
+    return html;
+  }
+  function lanesSilences() {
+    var sc = SILENCES, D = sc.dur, v = sc.video[0], a = sc.audio[0], vl = "", al = "", marks = "";
+    if (applied()) { // ripple delete: os pedaços que ficam encostam uns nos outros
+      sc.kept.forEach(function (k) {
+        var w = k.e - k.s;
+        vl += clipHTML("", k.ns, w, D, v.clip);
+        al += clipHTML("audio", k.ns, w, D, a.clip, '<div class="wv">' + waveHTML(0, k.s, k.e, Math.max(2, Math.round(w / D * 90))) + "</div>");
+      });
+    } else {
+      vl = clipHTML("", 0, D, D, v.clip);
+      al = clipHTML("audio", 0, D, D, a.clip, '<div class="wv">' + waveHTML(0, 0, D, 110) + "</div>");
+      if (hasPreview()) sc.removed.forEach(function (x) { marks += '<i class="sil-mark" style="left:' + pct(x.s, D) + ";width:" + pct(x.e - x.s, D) + '"></i>'; });
+    }
+    return '<div class="pp-row">' + trackHead("V", 1, v.name, true) + '<div class="pp-lane">' + vl + marks + "</div></div>" +
+      '<div class="pp-row audio sep">' + trackHead("A", 1, a.name, true) + '<div class="pp-lane">' + al + marks + "</div></div>";
+  }
+  function lanesZoom() {
+    var D = ZOOM.dur, bounds = [0].concat(ZOOM.cuts, [D]), ev = S.zoomPlan, html = "";
+    var t3 = ""; ZOOM.titles.forEach(function (t) { t3 += clipHTML("title", t[0], t[1] - t[0], D, "Lower_third.mogrt"); });
+    html += '<div class="pp-row">' + trackHead("V", 2, "Títulos", false) + '<div class="pp-lane">' + t3 + "</div></div>";
+    var cam = "";
+    for (var i = 0; i < bounds.length - 1; i++) {
+      var s = bounds[i], e = bounds[i + 1], has = applied() && ev.some(function (z) { return z.s >= s && z.s < e; });
+      var kf = "";
+      if (applied()) ev.filter(function (z) { return z.s >= s && z.s < e; }).forEach(function (z) {
+        kf += '<b class="kf" style="left:' + pct(z.s - s, e - s) + '"></b><b class="kf" style="left:' + pct(z.e - s, e - s) + '"></b>';
+      });
+      cam += clipHTML("", s, e - s, D, '<span class="fxb' + (has ? " on" : "") + '">fx</span>Camera_' + "ABCD"[i] + ".mp4", kf);
+    }
+    html += '<div class="pp-row">' + trackHead("V", 1, "Câmera", true) + '<div class="pp-lane">' + cam + "</div></div>";
+    html += '<div class="pp-row audio sep">' + trackHead("A", 1, "Voz", true) + '<div class="pp-lane">' + clipHTML("audio", 0, D, D, "Voz.wav", '<div class="wv">' + waveHTML(0, 0, D, 100) + "</div>") + "</div></div>";
+    return html;
+  }
+  function renderTracks() {
+    var html = S.mod === "silences" ? lanesSilences() : S.mod === "zoom" ? lanesZoom() : lanesPodcastAngles();
+    tracksEl.innerHTML = html + '<div class="pp-playhead" data-ph></div>';
   }
 
   /* ---------- Cenas da câmera ---------- */
+  var P_SOLO = '<div class="body"></div><div class="head"></div><div class="hair"></div>';
   var SCENES = {
     ana: '<div class="wall"></div><div class="lamp" style="left:78%;top:18%"></div><div class="shelf" style="left:8%;width:30%;top:30%"></div><div class="person ana" style="left:34%;width:34%;height:92%"><div class="body"></div><div class="head"></div><div class="hair"></div><div class="phones"></div></div><div class="mic" style="left:62%;bottom:16%"></div><div class="desk"></div>',
     beto: '<div class="wall"></div><div class="lamp" style="left:12%;top:22%"></div><div class="shelf" style="left:62%;width:30%;top:26%"></div><div class="person beto" style="left:32%;width:34%;height:92%"><div class="body"></div><div class="head"></div><div class="hair"></div><div class="phones"></div></div><div class="mic" style="left:30%;bottom:16%"></div><div class="desk"></div>',
     wide: '<div class="wall"></div><div class="lamp" style="left:47%;top:14%"></div><div class="shelf" style="left:35%;width:30%;top:34%"></div><div class="person ana" style="left:10%;width:26%;height:66%"><div class="body"></div><div class="head"></div><div class="hair"></div><div class="phones"></div></div><div class="person beto" style="left:64%;width:26%;height:66%"><div class="body"></div><div class="head"></div><div class="hair"></div><div class="phones"></div></div><div class="mic" style="left:36%;bottom:16%"></div><div class="mic" style="left:60%;bottom:16%"></div><div class="desk" style="height:22%"></div>',
-    open: '<div class="wall"></div><div class="lamp" style="left:80%;top:20%"></div><div class="shelf" style="left:10%;width:24%;top:28%"></div><div class="person solo" style="left:38%;width:24%;height:62%"><div class="body"></div><div class="head"></div><div class="hair"></div></div><div class="desk" style="height:24%"></div>',
-    close: '<div class="wall"></div><div class="lamp" style="left:84%;top:10%"></div><div class="person solo" style="left:26%;width:48%;height:118%;bottom:-24%"><div class="body"></div><div class="head"></div><div class="hair"></div></div>',
-    side: '<div class="wall"></div><div class="lamp" style="left:10%;top:16%"></div><div class="shelf" style="left:6%;width:28%;top:36%"></div><div class="person solo" style="left:52%;width:30%;height:80%;transform:scaleX(-1)"><div class="body"></div><div class="head" style="left:58%"></div><div class="hair" style="left:58%"></div></div><div class="desk" style="height:20%"></div>'
+    open: '<div class="wall"></div><div class="lamp" style="left:80%;top:20%"></div><div class="shelf" style="left:10%;width:24%;top:28%"></div><div class="person solo" style="left:38%;width:24%;height:62%">' + P_SOLO + '</div><div class="desk" style="height:24%"></div>',
+    close: '<div class="wall"></div><div class="lamp" style="left:84%;top:10%"></div><div class="person solo" style="left:26%;width:48%;height:118%;bottom:-24%">' + P_SOLO + "</div>",
+    side: '<div class="wall"></div><div class="lamp" style="left:10%;top:16%"></div><div class="shelf" style="left:6%;width:28%;top:36%"></div><div class="person solo" style="left:52%;width:30%;height:80%;transform:scaleX(-1)"><div class="body"></div><div class="head" style="left:58%"></div><div class="hair" style="left:58%"></div></div><div class="desk" style="height:20%"></div>',
+    talk: '<div class="wall"></div><div class="lamp" style="left:14%;top:20%"></div><div class="shelf" style="left:64%;width:28%;top:30%"></div><div class="plant" style="left:80%"></div><div class="person vlog" style="left:33%;width:34%;height:90%">' + P_SOLO + "</div>",
+    medium: '<div class="wall"></div><div class="lamp" style="left:82%;top:16%"></div><div class="shelf" style="left:6%;width:30%;top:28%"></div><div class="gadget" style="left:12%;top:22%"></div><div class="person review" style="left:35%;width:30%;height:84%">' + P_SOLO + '</div><div class="desk" style="height:14%"></div>'
   };
   var lastScene = "";
-  function showCam(cam) {
-    var sc = scen(), v = sc.video.filter(function (x) { return x.cam === cam; })[0];
-    if (!v || lastScene === S.mod + v.scene) return;
-    lastScene = S.mod + v.scene;
-    screenEl.innerHTML = '<div class="scene">' + SCENES[v.scene] + '</div><span class="cam-tag">V' + v.tr + " · " + v.name + "</span>";
+  function showScene(v) {
+    var key = S.mod + v.scene;
+    if (lastScene === key) return;
+    lastScene = key;
+    zoomWrap.innerHTML = '<div class="scene">' + SCENES[v.scene] + "</div>";
+    camTag.textContent = "V" + v.tr + " · " + v.name;
   }
 
   /* ---------- Painel do Buddy ---------- */
   function banner(kind, text, icon) { return '<div class="bd-banner ' + kind + '">' + (icon ? ic(icon) : "") + "<span>" + text + "</span></div>"; }
-  function actions(analyzeLabel) {
+  function seg(items) { return '<div class="bd-seg">' + items.map(function (x, i) { return "<span" + (i === 0 ? ' class="on"' : "") + ">" + ic(x[0]) + x[1] + "</span>"; }).join("") + "</div>"; }
+  function title(icon, text, pill) { return '<div class="bd-title"><h4>' + ic(icon) + text + "</h4>" + (pill ? '<span class="bd-pill">' + pill + "</span>" : "") + "</div>"; }
+  function bar(pieces, D) { return '<div class="bd-bar">' + pieces.map(function (p) { return '<i style="width:' + pct(p[1] - p[0], D) + ";background:" + p[2] + '"></i>'; }).join("") + "</div>"; }
+  function row(color, name, val, pc) { return '<div class="bd-r"><span class="l"><span class="bd-dot" style="background:' + color + '"></span>' + name + '</span><span class="v"><span>' + val + "</span>" + (pc != null ? "<b>" + pc + "%</b>" : "") + "</span></div>"; }
+  function kv(k, v, cls) { return '<div class="bd-r kv"><span>' + k + '</span><span class="mono ' + (cls || "") + '">' + v + "</span></div>"; }
+  function actions(analyzeLabel, applyLabel, applyingLabel, analyzingLabel, applyIcon) {
     var busy = S.phase === "analyzing", applying = S.phase === "applying";
     var a = busy
-      ? '<button type="button" class="bd-btn big" data-act="cancel"><span class="spin" style="display:inline-flex;color:#ffe600">' + ic("loader") + "</span>Analisando áudio… " + S.progress + '%<span class="cancel">Cancelar</span></button>'
+      ? '<button type="button" class="bd-btn big" data-act="cancel"><span class="spin" style="display:inline-flex;color:#ffe600">' + ic("loader") + "</span>" + analyzingLabel + " " + S.progress + '%<span class="cancel">Cancelar</span></button>'
       : '<button type="button" class="bd-btn big" data-act="analyze"' + (applying ? " disabled" : "") + ">" + ic("volume") + analyzeLabel + "</button>";
-    var can = S.phase === "analyzed" || S.phase === "applied";
-    var b = '<button type="button" class="bd-btn big primary" data-act="apply"' + (can ? "" : " disabled") + ">" +
-      (applying ? '<span class="spin" style="display:inline-flex">' + ic("loader") + "</span>Aplicando cortes…" : ic("scissors") + "Aplicar cortes na timeline") + "</button>";
+    var b = '<button type="button" class="bd-btn big primary" data-act="apply"' + (hasPreview() ? "" : " disabled") + ">" +
+      (applying ? '<span class="spin" style="display:inline-flex">' + ic("loader") + "</span>" + applyingLabel : ic(applyIcon || "scissors") + applyLabel) + "</button>";
     return '<div class="bd-actions">' + a + b + "</div>";
   }
-  function previewPodcast() {
-    var plan = PODCAST.plan, D = PODCAST.dur, t = [0, 0, 0, 0];
+  function needs(text) { return S.phase === "analyzing" ? "" : banner("info", text); }
+
+  function panelPodcast() {
+    var plan = PODCAST.plan, D = PODCAST.dur, t = [0, 0, 0, 0], html = "";
     plan.forEach(function (p) { var d = (p[1] - p[0]) * D; if (p[2] === 2) { if (p[0] === 0) t[3] += d; else t[2] += d; } else t[p[2]] += d; });
-    var bar = plan.map(function (p) { return '<i style="width:' + ((p[1] - p[0]) * 100) + "%;background:" + PALETTE[p[2]] + '"></i>'; }).join("");
-    var row = function (color, name, sec) { return '<div class="bd-r"><span class="l"><span class="bd-dot" style="background:' + color + '"></span>' + name + '</span><span class="v"><span>' + mmss(sec) + "</span><b>" + Math.round(sec / D * 100) + "%</b></span></div>"; };
-    return '<section class="bd-card"><div class="bd-title"><h4>' + ic("sparkles") + 'Prévia</h4><span class="bd-pill">' + (plan.length - 1) + " cortes</span></div>" +
-      '<div class="bd-bar">' + bar + '</div><span class="bd-faint">A barra é a timeline inteira. Cada cor mostra qual câmera fica no ar.</span>' +
-      '<div class="bd-rows">' + row(PALETTE[0], "Ana", t[0]) + row(PALETTE[1], "Beto", t[1]) +
-      '<div class="bd-r sum"><span>Falando juntos</span><span class="mono">' + mmss(t[2]) + '</span></div><div class="bd-r" style="color:#8f8f8f"><span>Silêncio</span><span class="mono" style="color:#fff">' + mmss(t[3]) + "</span></div>" +
-      '<span class="bd-faint">A prévia se atualiza na hora quando você muda a sensibilidade ou as regras.</span></div></section>';
+    if (applied()) html += banner("success", (plan.length - 1) + " cortes aplicados. Cópia de segurança: Podcast_Ep12_backup", "check");
+    html += seg([["users", "1. Falantes"], ["camera", "2. Câmeras"], ["sliders", "3. Regras"]]);
+    html += '<section class="bd-card">' + title("mic", "Falantes e microfones") + '<span class="bd-sub">Diga de quem é cada trilha de áudio. O Buddy lê o áudio igual ao Premiere.</span>' +
+      '<div class="bd-box"><span class="bd-dot" style="background:' + PALETTE[0] + '"></span><span class="nm">Ana</span><span class="bd-badge">A1</span><span class="ch">Auto · Canal 1</span></div>' +
+      '<div class="bd-box"><span class="bd-dot" style="background:' + PALETTE[1] + '"></span><span class="nm">Beto</span><span class="bd-badge">A2</span><span class="ch">Auto · Canal 1</span></div>' +
+      '<span class="bd-faint">O Buddy coloca no ar a câmera de quem está mais alto no próprio microfone. O vazamento nos outros microfones é sempre mais baixo, então é ignorado.</span></section>';
+    if (hasPreview()) {
+      html += '<section class="bd-card">' + title("sparkles", "Prévia", (plan.length - 1) + " cortes") +
+        bar(plan.map(function (p) { return [p[0] * D, p[1] * D, PALETTE[p[2]]]; }), D) + '<span class="bd-faint">A barra é a timeline inteira. Cada cor mostra qual câmera fica no ar.</span>' +
+        '<div class="bd-rows">' + row(PALETTE[0], "Ana", mmss(t[0]), Math.round(t[0] / D * 100)) + row(PALETTE[1], "Beto", mmss(t[1]), Math.round(t[1] / D * 100)) +
+        '<div class="bd-sum">' + kv("Falando juntos", mmss(t[2]), "w") + kv("Silêncio", mmss(t[3]), "w") + "</div>" +
+        '<span class="bd-faint">A prévia se atualiza na hora quando você muda a sensibilidade ou as regras.</span></div></section>';
+    } else html += needs("Clique em Analisar áudio para ver a prévia dos cortes.");
+    return html + actions("Analisar áudio", "Aplicar cortes na timeline", "Aplicando cortes…", "Analisando áudio…");
   }
-  function previewAngles() {
-    var plan = S.anglesPlan.shots, D = ANGLES.dur, t = [0, 0, 0];
+
+  function panelSilences() {
+    var sc = SILENCES, D = sc.dur, n = sc.removed.length, html = "";
+    if (applied()) html += banner("success", n + " silêncios removidos (" + clock(sc.removedSec) + "). Cópia de segurança: Vlog_03_backup", "check");
+    html += seg([["volume", "1. Áudio"], ["sliders", "2. Regras"]]);
+    html += '<section class="bd-card">' + title("volume", "Áudio analisado") +
+      '<div class="bd-field"><span class="lbl">Trilha analisada</span><span class="sel">A1</span></div>' +
+      '<span class="bd-faint">O Buddy procura os silêncios só nesta trilha. Todas as trilhas destrancadas, de vídeo e de áudio, são cortadas nos mesmos pontos para tudo continuar sincronizado.</span>' +
+      '<div class="bd-slider"><div class="top"><span>Nível do silêncio</span><b>-38 dB</b></div><div class="track"><i style="width:51%"></i><s style="left:51%"></s></div></div></section>';
+    if (hasPreview()) {
+      var pieces = []; sc.kept.forEach(function (k, i) { pieces.push([k.s, k.e, KEPT]); if (sc.removed[i]) pieces.push([sc.removed[i].s, sc.removed[i].e, REMOVED]); });
+      html += '<section class="bd-card">' + title("sparkles", "Prévia", n + " silêncios") + bar(pieces, D) +
+        '<span class="bd-faint">A barra é a timeline inteira. Azul fica; amarelo sai.</span>' +
+        '<div class="bd-rows">' + row(KEPT, "Fica", clock(sc.finalDur)) + row(REMOVED, "Sai", clock(sc.removedSec)) +
+        '<div class="bd-sum">' + kv("Tempo removido", clock(sc.removedSec), "y") + kv("Duração agora", clock(D), "w") + kv("Duração depois", clock(sc.finalDur), "w b") + "</div>" +
+        '<span class="bd-faint">' + sc.shortSounds + " som(ns) curto(s) removido(s) junto com as pausas.</span>" +
+        '<span class="bd-faint">A prévia se atualiza na hora quando você muda as regras.</span></div></section>';
+    } else html += needs("Clique em Analisar áudio para ver a prévia dos silêncios.");
+    return html + actions("Analisar áudio", "Aplicar cortes na timeline", "Aplicando cortes…", "Analisando áudio…");
+  }
+
+  function panelZoom() {
+    var z = S.zoom, ev = S.zoomPlan, D = ZOOM.dur, html = "";
+    var clips = {}; ev.forEach(function (e) { clips[[0].concat(ZOOM.cuts).filter(function (c) { return c <= e.s; }).length] = 1; });
+    if (applied()) html += banner("success", ev.length + " zooms adicionados em " + Object.keys(clips).length + " clipe(s). Cópia de segurança: Review_05_backup", "check");
+    html += seg([["zap", "1. Gatilhos"], ["crosshair", "2. Enquadramento"], ["wand", "3. Estilo"]]);
+    html += '<section class="bd-card">' + title("zap", "Ritmo e gatilhos") +
+      '<label class="bd-slider live"><div class="top"><span>Ritmo do zoom</span><b>' + PACE_NAMES[z.pace - 1] + '</b></div><input type="range" min="1" max="5" step="1" value="' + z.pace + '" data-ctl="pace" aria-label="Ritmo do zoom"><div class="ends"><span>Calmo</span><span>Intenso</span></div></label>' +
+      '<span class="bd-faint">Escolha o que dispara um novo zoom. Os cortes sempre contam.</span>' +
+      '<label class="bd-check dis"><input type="checkbox" checked disabled><span><b>Corte</b><em>Sempre ligado</em><i>Um zoom nos cortes da linha do tempo.</i></span></label>' +
+      '<label class="bd-check"><input type="checkbox" data-ctl="speech"' + (z.speech ? " checked" : "") + '><span><b>Fala</b><i>Um zoom quando a fala recomeça depois de uma pausa.</i></span></label>' +
+      '<label class="bd-check"><input type="checkbox" data-ctl="emphasis"' + (z.emphasis ? " checked" : "") + '><span><b>Ênfase na voz</b><i>O zoom mais forte quando a voz fica mais alta que o normal (uma piada, uma exclamação).</i></span></label></section>';
+    if (hasPreview()) {
+      var cnt = { jump: 0, smooth: 0, snap: 0 }, sec = { jump: 0, smooth: 0, snap: 0 }, total = 0;
+      ev.forEach(function (e) { cnt[e.style]++; sec[e.style] += e.e - e.s; total += e.e - e.s; });
+      var pieces = [], cur = 0;
+      ev.forEach(function (e) { if (e.s > cur) pieces.push([cur, e.s, "transparent"]); pieces.push([e.s, e.e, STYLE_COLORS[e.style]]); cur = e.e; });
+      if (cur < D) pieces.push([cur, D, "transparent"]);
+      var rows = ["jump", "smooth", "snap"].map(function (s) {
+        return '<div class="bd-r"><span class="l"><span class="bd-dot" style="background:' + STYLE_COLORS[s] + '"></span>' + STYLE_NAMES[s] + ' <span class="mono m">' + cnt[s] + '×</span></span><span class="v"><span>' + clock(sec[s]) + "</span><b>" + Math.round(sec[s] / D * 100) + "%</b></span></div>";
+      }).join("");
+      html += '<section class="bd-card">' + title("sparkles", "Pré-visualização", ev.length + (ev.length === 1 ? " zoom" : " zooms")) + bar(pieces, D) +
+        '<span class="bd-faint">A barra é a linha do tempo inteira. Cada bloco colorido é um zoom.</span>' +
+        '<div class="bd-rows">' + rows + '<div class="bd-sum">' + kv("Tempo com zoom", clock(total) + " · " + Math.round(total / D * 100) + "%", "y") +
+        kv("Gatilhos encontrados", ZOOM.cuts.length + " cortes · " + (z.speech ? ZOOM.speech.length : 0) + " fala · " + (z.emphasis ? ZOOM.emphasis.length : 0) + " ênfase", "w") + "</div>" +
+        '<button type="button" class="bd-btn" data-act="zshuffle"' + (S.phase === "applying" ? " disabled" : "") + ">" + ic("shuffle") + "Gerar outra variação</button>" +
+        '<span class="bd-faint">A pré-visualização se atualiza na hora quando você muda as configurações.</span></div></section>';
+    } else html += needs("Clique em Analisar linha do tempo para pré-visualizar os zooms.");
+    return html + actions("Analisar linha do tempo", "Aplicar zooms na linha do tempo", "Aplicando zooms…", "Analisando…", "zoom");
+  }
+
+  function panelAngles() {
+    var plan = S.anglesPlan, D = ANGLES.dur, t = [0, 0, 0], html = "";
     plan.forEach(function (p) { t[p[2]] += (p[1] - p[0]) * D; });
-    var bar = plan.map(function (p) { return '<i style="width:' + ((p[1] - p[0]) * 100) + "%;background:" + PALETTE[p[2]] + '"></i>'; }).join("");
-    var sent = ANGLES.pauses.filter(function (p) { return p.kind === "sentence"; }).length, micro = ANGLES.pauses.length - sent;
-    var rows = [0, 1, 2].map(function (c) {
-      var v = ANGLES.video.filter(function (x) { return x.cam === c; })[0];
-      return '<div class="bd-r"><span class="l"><span class="bd-dot" style="background:' + PALETTE[c] + '"></span><span class="mono">V' + v.tr + '</span></span><span class="v"><span>' + t[c].toFixed(1) + "s</span><b>" + Math.round(t[c] / D * 100) + "%</b></span></div>";
-    }).join("");
-    return '<section class="bd-card"><div class="bd-title"><h4>' + ic("sparkles") + 'Prévia</h4><span class="bd-pill">' + (plan.length - 1) + " cortes</span></div>" +
-      '<div class="bd-bar">' + bar + '</div><span class="bd-faint">A barra é a timeline inteira. Cada cor é um ângulo.</span>' +
-      '<div class="bd-rows">' + rows + '<div class="bd-r sum"><span>' + sent + " fins de frase · " + micro + ' micro pausas</span><span class="mono">Plano médio: ' + (D / plan.length).toFixed(1) + "s</span></div>" +
-      '<span class="bd-faint">A prévia se atualiza na hora quando você muda as regras.</span></div>' +
-      '<button type="button" class="bd-btn" data-act="shuffle" title="Sorteia uma nova ordem e novos tempos de plano, sempre nas pausas."' + (S.phase === "applying" ? " disabled" : "") + ">" + ic("dices") + "Gerar outra variação</button></section>";
+    if (applied()) html += banner("success", (plan.length - 1) + " cortes aplicados. Cópia de segurança: Aula_07_backup", "check");
+    html += seg([["camera", "1. Ângulos"], ["sliders", "2. Regras"]]);
+    html += '<section class="bd-card">' + title("volume", "Áudio da fala") + '<div class="bd-field"><span class="lbl">Trilha da voz</span><span class="sel">A1</span></div>' +
+      '<span class="bd-faint">O Buddy encontra as pausas nesta trilha e só troca de ângulo onde a voz está em silêncio: no fim de uma frase ou numa pausa curta entre palavras.</span></section>';
+    if (hasPreview()) {
+      var sent = ANGLES.pauses.filter(function (p) { return p.kind === "sentence"; }).length, micro = ANGLES.pauses.length - sent;
+      var rows = [0, 1, 2].map(function (c) {
+        var v = ANGLES.video.filter(function (x) { return x.cam === c; })[0];
+        return row(PALETTE[c], '<span class="mono">V' + v.tr + '</span> <span class="m">' + v.name + "</span>", t[c].toFixed(1) + "s", Math.round(t[c] / D * 100));
+      }).join("");
+      html += '<section class="bd-card">' + title("sparkles", "Prévia", (plan.length - 1) + " cortes") +
+        bar(plan.map(function (p) { return [p[0] * D, p[1] * D, PALETTE[p[2]]]; }), D) + '<span class="bd-faint">A barra é a timeline inteira. Cada cor é um ângulo.</span>' +
+        '<div class="bd-rows">' + rows + '<div class="bd-sum">' + kv(sent + " fins de frase · " + micro + " micro pausas", "Plano médio: " + (D / plan.length).toFixed(1) + "s", "w") + "</div>" +
+        '<span class="bd-faint">A prévia se atualiza na hora quando você muda as regras.</span></div>' +
+        '<button type="button" class="bd-btn" data-act="shuffle" title="Sorteia uma nova ordem e novos tempos de plano, sempre nas pausas."' + (S.phase === "applying" ? " disabled" : "") + ">" + ic("dices") + "Gerar outra variação</button></section>";
+    } else html += needs("Clique em Analisar áudio para ver a prévia dos cortes.");
+    return html + actions("Analisar áudio", "Aplicar cortes na timeline", "Aplicando cortes…", "Analisando áudio…");
   }
-  function renderPanel() {
-    var sc = scen(), html = "";
+
+  var PANELS = { podcast: panelPodcast, silences: panelSilences, zoom: panelZoom, angles: panelAngles };
+  function renderPanel(keepScroll) {
+    var sc = scen(), top = mainEl.scrollTop;
     tabsEl.querySelectorAll(".bd-tab").forEach(function (t) { t.classList.toggle("on", t.getAttribute("data-mod") === S.mod); });
-    $("[data-seqline]").innerHTML = sc.seq + " <em>" + sc.fps + " fps · " + mmss(sc.dur) + "</em>";
-    var hasPreview = S.phase === "analyzed" || S.phase === "applying" || S.phase === "applied";
-    if (S.mod === "podcast") {
-      if (applied()) html += banner("success", (PODCAST.plan.length - 1) + " cortes aplicados. Cópia de segurança: Podcast_Ep12_backup", "check");
-      html += '<div class="bd-seg"><span class="on">' + ic("users") + "1. Falantes</span><span>" + ic("camera") + "2. Câmeras</span><span>" + ic("sliders") + "3. Regras</span></div>";
-      html += '<section class="bd-card"><div class="bd-title"><h4>' + ic("mic") + 'Falantes e microfones</h4></div><span class="bd-sub">Diga de quem é cada trilha de áudio. O Buddy lê o áudio igual ao Premiere.</span>' +
-        '<div class="bd-box"><span class="bd-dot" style="background:' + PALETTE[0] + '"></span><span class="nm">Ana</span><span class="bd-badge">A1</span><span class="ch">Auto · Canal 1</span></div>' +
-        '<div class="bd-box"><span class="bd-dot" style="background:' + PALETTE[1] + '"></span><span class="nm">Beto</span><span class="bd-badge">A2</span><span class="ch">Auto · Canal 1</span></div>' +
-        '<span class="bd-faint">O Buddy coloca no ar a câmera de quem está mais alto no próprio microfone. O vazamento nos outros microfones é sempre mais baixo, então é ignorado.</span></section>';
-      html += hasPreview ? previewPodcast() : (S.phase === "analyzing" ? "" : banner("info", "Clique em Analisar áudio para ver a prévia dos cortes."));
-      html += actions("Analisar áudio");
-    } else if (S.mod === "angles") {
-      if (applied()) html += banner("success", (S.anglesPlan.shots.length - 1) + " cortes aplicados. Cópia de segurança: Aula_07_backup", "check");
-      html += '<div class="bd-seg"><span class="on">' + ic("camera") + "1. Ângulos</span><span>" + ic("sliders") + "2. Regras</span></div>";
-      html += '<section class="bd-card"><div class="bd-title"><h4>' + ic("volume") + 'Áudio da fala</h4></div><div class="bd-box"><span class="bd-badge">A1</span><span class="nm">Voz</span><span class="ch">Trilha da voz</span></div>' +
-        '<span class="bd-faint">O Buddy encontra as pausas nesta trilha e só troca de ângulo onde a voz está em silêncio: no fim de uma frase ou numa pausa curta entre palavras.</span></section>';
-      html += hasPreview ? previewAngles() : (S.phase === "analyzing" ? "" : banner("info", "Clique em Analisar áudio para ver a prévia dos cortes."));
-      html += actions("Analisar áudio");
-    } else {
-      var m = MODS.filter(function (x) { return x.id === S.mod; })[0];
-      html += '<section class="bd-card bd-module"><span class="ic">' + ic(m.icon) + "</span><b>" + m.name + '</b><span class="tg">' + m.tag + "</span><p>" + m.desc + "</p></section>";
-    }
-    mainEl.innerHTML = html;
-    if (S.phase !== "idle" && (S.mod === "podcast" || S.mod === "angles")) mainEl.scrollTop = mainEl.scrollHeight;
+    var D = S.mod === "silences" && applied() ? SILENCES.finalDur : sc.dur;
+    $("[data-seqline]").innerHTML = sc.seq + " <em>29.97 fps · " + mmss(D) + "</em>";
+    mainEl.innerHTML = PANELS[S.mod]();
+    if (keepScroll) mainEl.scrollTop = top;
+    else if (S.phase !== "idle") mainEl.scrollTop = mainEl.scrollHeight;
+    else mainEl.scrollTop = 0;
   }
 
   function renderAll() {
@@ -270,21 +441,19 @@
     $("[data-path]").textContent = "Adobe Premiere Pro 2025 - C:\\Projetos\\" + sc.seq + ".prproj *";
     $("[data-progtab]").innerHTML = "Programa: " + sc.seq + " <b>≡</b>";
     $("[data-seqtab]").innerHTML = sc.seq + " <b>≡</b>";
-    $("[data-tcend]").textContent = tc(sc.dur, 10);
     renderRuler(); renderTracks(); renderPanel(); lastScene = "";
   }
 
   /* ---------- Fluxo: analisar → prévia → aplicar ---------- */
-  var timers = [];
+  var timers = [], progTimer = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; clearInterval(progTimer); }
-  var progTimer = null;
   function analyze(then) {
     clearTimers(); S.phase = "analyzing"; S.progress = 0; renderTracks(); renderPanel();
     progTimer = setInterval(function () {
       S.progress = Math.min(100, S.progress + 7 + Math.floor(Math.random() * 6));
       renderPanel();
-      if (S.progress >= 100) { clearInterval(progTimer); S.phase = "analyzed"; renderPanel(); if (then) later(then, 1300); }
+      if (S.progress >= 100) { clearInterval(progTimer); S.phase = "analyzed"; renderTracks(); renderPanel(); if (then) later(then, 1400); }
     }, 110);
   }
   function apply() {
@@ -292,9 +461,12 @@
     later(function () { S.phase = "applied"; renderTracks(); renderPanel(); }, 900);
   }
   function selectMod(id, autoRun) {
-    clearTimers(); S.mod = id;
-    if (id === "podcast" || id === "angles") { S.phase = "idle"; renderAll(); if (autoRun) later(function () { analyze(apply); }, 700); }
-    else renderPanel();
+    clearTimers(); S.mod = id; S.phase = "idle"; renderAll();
+    if (autoRun) later(function () { analyze(apply); }, 700);
+  }
+  function previewChanged() { // como no painel: mudou a regra, a prévia muda e é preciso aplicar de novo
+    if (S.phase === "applied") { S.phase = "analyzed"; renderTracks(); }
+    renderPanel(true);
   }
 
   tabsEl.addEventListener("click", function (e) {
@@ -303,39 +475,70 @@
   });
   mainEl.addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
-    S.auto = false;
+    S.auto = false; clearTimers();
     var act = b.getAttribute("data-act");
     if (act === "analyze") analyze();
-    else if (act === "cancel") { clearTimers(); S.phase = "idle"; renderPanel(); }
+    else if (act === "cancel") { S.phase = "idle"; renderPanel(); }
     else if (act === "apply") apply();
-    else if (act === "shuffle") { S.seed++; S.anglesPlan = planAngles(S.seed); S.phase = "analyzed"; renderTracks(); renderPanel(); }
+    else if (act === "shuffle") { S.anglesSeed++; S.anglesPlan = planAngles(S.anglesSeed); previewChanged(); }
+    else if (act === "zshuffle") { S.zoom.seed++; S.zoomPlan = planZoom(S.zoom); previewChanged(); }
   });
-  root.querySelector("[data-replay]").addEventListener("click", function () { S.mod = "podcast"; startTour(); });
+  mainEl.addEventListener("input", function (e) {
+    var c = e.target.getAttribute("data-ctl"); if (!c) return;
+    S.auto = false; clearTimers();
+    if (c === "pace") S.zoom.pace = +e.target.value;
+    else S.zoom[c] = e.target.checked;
+    S.zoomPlan = planZoom(S.zoom);
+    if (S.phase === "idle" || S.phase === "analyzing") renderPanel(true); else previewChanged();
+  });
+  root.querySelector("[data-replay]").addEventListener("click", startTour);
 
-  /* Tour automático: Podcast e depois Ângulos */
+  /* Tour automático pelos quatro módulos */
   function startTour() {
-    clearTimers(); S.auto = true; S.mod = "podcast"; S.phase = "idle"; renderAll();
-    later(function () {
-      analyze(function () {
-        apply();
-        later(function () { if (S.auto) { S.mod = "angles"; S.phase = "idle"; renderAll(); later(function () { if (S.auto) analyze(function () { if (S.auto) apply(); }); }, 900); } }, 7000);
-      });
-    }, 900);
+    clearTimers(); S.auto = true;
+    var order = ["podcast", "silences", "zoom", "angles"];
+    (function step(i) {
+      if (!S.auto) return;
+      S.mod = order[i % order.length]; S.phase = "idle"; renderAll();
+      later(function () { if (S.auto) analyze(function () { if (!S.auto) return; apply(); later(function () { step(i + 1); }, 7500); }); }, 900);
+    })(0);
   }
 
-  /* Cabeça de reprodução e monitor */
+  /* ---------- Cabeça de reprodução e monitor ---------- */
+  function ease(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  function zoomScaleAt(sec) {
+    var e = S.zoomPlan.filter(function (z) { return sec >= z.s && sec < z.e; })[0];
+    if (!e) return 1;
+    var full = e.scale / 100, inT, outT, k = 1;
+    if (e.style === "jump") return full;
+    inT = e.style === "smooth" ? 0.7 : 0.18; outT = e.style === "smooth" ? 0.7 : 0;
+    var a = sec - e.s, b = e.e - sec;
+    if (a < inT) k = ease(a / inT);
+    else if (outT && b < outT) k = ease(b / outT);
+    return 1 + (full - 1) * k;
+  }
   var t0 = performance.now();
   function frame(now) {
-    var sc = scen(), D = 14000, f = ((now - t0) % D) / D, ph = root.querySelector("[data-ph]");
-    if (ph) {
-      var lane = tracksEl.querySelector(".pp-lane");
-      if (lane) ph.style.left = (lane.offsetLeft + lane.offsetWidth * f) + "px";
-    }
-    var sec = f * sc.dur;
+    var sc = scen(), LOOP = 15000, f = ((now - t0) % LOOP) / LOOP, D = sc.dur;
+    var shown = S.mod === "silences" && applied() ? SILENCES.finalDur : D; // depois do ripple a sequência fica mais curta
+    var sec = f * shown, ph = root.querySelector("[data-ph]");
+    if (ph) { var lane = tracksEl.querySelector(".pp-lane"); if (lane) ph.style.left = (lane.offsetLeft + lane.offsetWidth * (sec / D)) + "px"; }
     $("[data-tc]").textContent = tc(sec); $("[data-tc2]").textContent = tc(sec);
-    var cam = sc.video[0].cam; // antes: a trilha de cima cobre as outras
-    if (applied()) { var p = currentPlan().filter(function (x) { return f >= x[0] && f < x[1]; })[0]; if (p) cam = p[2]; }
-    showCam(cam);
+    $("[data-tcend]").textContent = tc(shown, 10);
+
+    var v;
+    if (S.mod === "podcast" || S.mod === "angles") {
+      var cam = sc.video[0].cam;
+      if (applied()) { var plan = S.mod === "angles" ? S.anglesPlan : PODCAST.plan, p = plan.filter(function (x) { return f >= x[0] && f < x[1]; })[0]; if (p) cam = p[2]; }
+      v = sc.video.filter(function (x) { return x.cam === cam; })[0];
+    } else v = sc.video[sc.video.length - 1];
+    showScene(v);
+
+    var scale = S.mod === "zoom" && applied() ? zoomScaleAt(sec) : 1;
+    zoomWrap.style.transform = "scale(" + scale.toFixed(4) + ")";
+    lower3.classList.toggle("on", S.mod === "zoom" && ZOOM.titles.some(function (t) { return sec >= t[0] && sec < t[1]; }));
+    endEl.classList.remove("on");
+    camTag.textContent = S.mod === "zoom" && scale > 1.001 ? "Zoom " + Math.round(scale * 100) + "%" : "V" + v.tr + " · " + v.name;
     requestAnimationFrame(frame);
   }
 
